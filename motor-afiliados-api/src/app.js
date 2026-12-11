@@ -5,6 +5,7 @@ const { rateLimit } = require('express-rate-limit');
 const config = require('./config');
 const pool = require('./db/pool');
 const authRoutes = require('./routes/auth.routes');
+const itemsRoutes = require('./routes/items.routes');
 const { errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
@@ -36,6 +37,7 @@ const limiter = (max) =>
 
 app.use('/auth', limiter(config.AUTH_RATE_LIMIT_MAX), authRoutes);
 app.use(limiter(config.PUBLIC_RATE_LIMIT_MAX));
+app.use('/items', itemsRoutes);
 
 // 404 catch-all (sin wildcard)
 app.use((req, res) => {
