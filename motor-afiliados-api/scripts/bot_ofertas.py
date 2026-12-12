@@ -6,7 +6,7 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit, urlunsplit
 
 import requests
 
@@ -15,23 +15,23 @@ from publicar import API_URL, TIMEOUT, obtener_token, publicar_item
 
 AFFILIATE_TAG = os.getenv("AFFILIATE_TAG", "tu-tag-21")
 
-# Prioriza feeds de ofertas; el filtro de tiendas descarta cualquier noticia editorial
+# Feeds de secciones de compras y ofertas (/seleccion/index.xml y Compradicción)
 NICHOS_FEEDS = {
     "tecnologia": [
-        "https://www.xataka.com/tag/cazando-gangas/rss2.xml",
+        "https://www.xataka.com/seleccion/index.xml",
         "https://www.compradiccion.com/index.xml",
     ],
     "gaming": [
-        "https://www.vidaextra.com/tag/cazando-gangas/rss2.xml",
+        "https://www.vidaextra.com/seleccion/index.xml",
         "https://www.vidaextra.com/index.xml",
     ],
     "deporte": [
-        "https://www.vitonica.com/tag/cazando-gangas/rss2.xml",
+        "https://www.vitonica.com/seleccion/index.xml",
         "https://www.vitonica.com/index.xml",
     ],
     "hogar": [
-        "https://www.decoesfera.com/tag/cazando-gangas/rss2.xml",
-        "https://www.decoesfera.com/index.xml",
+        "https://www.decoesfera.com/seleccion/index.xml",
+        "https://www.compradiccion.com/electrodomesticos-y-hogar/index.xml",
     ],
 }
 
@@ -39,10 +39,12 @@ TIENDAS_SOPORTADAS = (
     "amazon.es",
     "amzn.to",
     "pccomponentes.com",
+    "mediamarkt.es",
+    "ebay.es",
     "aliexpress.com",
     "decathlon.es",
-    "mediamarkt.es",
     "elcorteingles.es",
+    "fnac.es",
     "miravia.es",
 )
 
@@ -59,15 +61,35 @@ def obtener_titulos_existentes() -> set[str]:
     return {item["title"].strip().lower() for item in resp.json().get("items", [])}
 
 
+def desenvolver_url(url_bruta: str) -> str:
+    """Extrae la URL real de tienda si viene dentro de un redirigidor (?url=...)."""
+    limpia = html.unescape(url_bruta).strip()
+    partes = urlsplit(limpia)
+    if "redirect" in partes.path.lower() or "webedia-afilia" in partes.netloc.lower():
+        qs = parse_qs(partes.query)
+        if "url" in qs and qs["url"]:
+            return qs["url"][0].strip()
+    return limpia
+
+
 def extraer_enlace_tienda(html_contenido: str) -> str:
-    """Busca dentro del post el primer enlace directo a una tienda real."""
-    enlaces = re.findall(r'href=["\'](https?://[^"\']+)["\']', html_contenido, re.IGNORECASE)
-    for enlace in enlaces:
-        limpio = html.unescape(enlace).strip()
-        dominio = urlsplit(limpio).netloc.lower()
+    """Busca los enlaces del post, los desenvuelve y prioriza Amazon/tiendas."""
+    enlaces_brutos = re.findall(r'href=["\'](https?://[^"\']+)["\']', html_contenido, re.IGNORECASE)
+    candidatos_tienda = []
+
+    for bruto in enlaces_brutos:
+        real = desenvolver_url(bruto)
+        dominio = urlsplit(real).netloc.lower()
         if any(tienda in dominio for tienda in TIENDAS_SOPORTADAS):
-            return limpio
-    return ""
+            # Prioriza enlaces directos a ficha de producto frente a portadas
+            if urlsplit(real).path not in ("", "/"):
+                candidatos_tienda.append(real)
+
+    # Si hay enlace de Amazon, lo elegimos primero
+    for url in candidatos_tienda:
+        if "amazon.es" in urlsplit(url).netloc.lower():
+            return url
+    return candidatos_tienda[0] if candidatos_tienda else ""
 
 
 def inyectar_afiliado(url_tienda: str, tag: str) -> str:
@@ -79,7 +101,7 @@ def inyectar_afiliado(url_tienda: str, tag: str) -> str:
         (k, v)
         for k, v in parse_qsl(partes.query)
         if not k.lower().startswith("utm_")
-        and k.lower() not in ("tag", "ref", "ascsubtag", "linkcode", "camp", "creative")
+        and k.lower() not in ("tag", "ref", "ascsubtag", "linkcode", "camp", "creative", "psc")
     ]
     params_filtrados.append(("tag", tag))
     return urlunsplit((partes.scheme, partes.netloc, partes.path, urlencode(params_filtrados), ""))
@@ -151,7 +173,6 @@ def parsear_feed_ofertas(url_feed: str) -> list[dict]:
                 if len(hijo.text) > len(cuerpo_html):
                     cuerpo_html = hijo.text
 
-        # Filtro clave: solo pasa si contiene un enlace real a una tienda
         url_tienda = extraer_enlace_tienda(cuerpo_html)
         if not url_tienda:
             continue
