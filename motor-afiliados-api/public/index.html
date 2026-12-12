@@ -118,7 +118,7 @@
 </main>
 
 <script>
-const API_BASE = 'http://localhost:3000';
+const API_BASE = ['localhost', '127.0.0.1', ''].includes(window.location.hostname) ? 'http://localhost:3000' : 'https://motor-afiliados-api-1.onrender.com';
 
 const TOKEN_KEY = 'afiliados_token';
 const $ = (id) => document.getElementById(id);

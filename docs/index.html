@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ofertas recomendadas</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --text: #1d232b;
+    --muted: #5d6773;
+    --border: #e2e6eb;
+    --accent: #0b6bcb;
+    --accent-text: #ffffff;
+    --danger: #c62828;
+    --ok: #2e7d32;
+    --radius: 10px;
+    --gap: 1rem;
+    --shadow: 0 1px 2px rgb(0 0 0 / .06), 0 4px 12px rgb(0 0 0 / .05);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12161b; --surface: #1b2128; --text: #e8ecf0; --muted: #9aa5b1;
+      --border: #2c343d; --accent: #4c9ef0; --accent-text: #0b1520;
+      --danger: #ef6b6b; --ok: #6cc070;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+  header, main { max-width: 1100px; margin: 0 auto; padding: var(--gap); }
+  header { display: flex; flex-wrap: wrap; gap: var(--gap); align-items: center; justify-content: space-between; }
+  h1 { font-size: 1.5rem; margin: 0; }
+  form.inline { display: flex; gap: .5rem; flex-wrap: wrap; }
+  input, textarea, button { font: inherit; }
+  input, textarea {
+    padding: .5rem .7rem; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--surface); color: var(--text); min-width: 0;
+  }
+  button, .btn {
+    padding: .5rem .9rem; border: 0; border-radius: 6px; cursor: pointer;
+    background: var(--accent); color: var(--accent-text); text-decoration: none;
+    display: inline-block; text-align: center;
+  }
+  button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  button.danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+  button:disabled { opacity: .6; cursor: progress; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  details.admin { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: .75rem 1rem; margin-bottom: var(--gap); }
+  details.admin summary { cursor: pointer; font-weight: 600; }
+  .stack { display: grid; gap: .6rem; max-width: 480px; margin-top: .75rem; }
+  .stack label { display: grid; gap: .2rem; font-size: .9rem; color: var(--muted); }
+  .row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+
+  .msg { margin: .5rem 0; padding: .5rem .75rem; border-radius: 6px; font-size: .95rem; }
+  .msg:empty { display: none; }
+  .msg.error { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+  .msg.ok { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
+
+  .grid { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column;
+  }
+  .card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--border); display: block; }
+  .card .body { padding: .8rem; display: flex; flex-direction: column; gap: .4rem; flex: 1; }
+  .niche { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); font-weight: 600; }
+  .card h2 { font-size: 1.05rem; margin: 0; }
+  .card p { margin: 0; color: var(--muted); font-size: .92rem; flex: 1; white-space: pre-line; }
+  .clicks { font-size: .85rem; color: var(--muted); }
+  .empty { color: var(--muted); text-align: center; padding: 2rem 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ofertas recomendadas</h1>
+  <form id="filter-form" class="inline" role="search">
+    <input id="filter-niche" type="text" placeholder="Nicho (p. ej. tecnología)" aria-label="Filtrar por nicho">
+    <button type="submit">Filtrar</button>
+    <button type="button" id="filter-clear" class="secondary">Todos</button>
+  </form>
+</header>
+
+<main>
+  <details class="admin" id="admin">
+    <summary>Panel admin</summary>
+
+    <form id="login-form" class="stack">
+      <label>Email <input name="email" type="email" required autocomplete="username"></label>
+      <label>Contraseña <input name="password" type="password" required minlength="8" maxlength="72" autocomplete="current-password"></label>
+      <div class="row"><button type="submit">Iniciar sesión</button></div>
+    </form>
+
+    <div id="admin-session" hidden>
+      <div class="row" style="margin-top:.75rem">
+        <span>Sesión iniciada.</span>
+        <button type="button" id="logout" class="secondary">Cerrar sesión</button>
+      </div>
+      <form id="item-form" class="stack">
+        <label>Título <input name="title" required></label>
+        <label>Descripción <textarea name="description" rows="3" required></textarea></label>
+        <label>Nicho <input name="niche" required></label>
+        <label>URL de afiliado <input name="affiliate_url" type="url" required placeholder="https://..."></label>
+        <label>Imagen (PNG, JPEG o WebP, máx. 2 MB)
+          <input name="image" type="file" required accept="image/png,image/jpeg,image/webp">
+        </label>
+        <div class="row"><button type="submit">Publicar</button></div>
+      </form>
+    </div>
+
+    <div id="admin-msg" class="msg" role="status" aria-live="polite"></div>
+  </details>
+
+  <div id="list-msg" class="msg" role="status" aria-live="polite"></div>
+  <div id="grid" class="grid" aria-live="polite"></div>
+</main>
+
+<script>
+const API_BASE = ['localhost', '127.0.0.1', ''].includes(window.location.hostname) ? 'http://localhost:3000' : 'https://motor-afiliados-api-1.onrender.com';
+
+const TOKEN_KEY = 'afiliados_token';
+const $ = (id) => document.getElementById(id);
+const els = {
+  grid: $('grid'), listMsg: $('list-msg'), adminMsg: $('admin-msg'),
+  filterForm: $('filter-form'), filterNiche: $('filter-niche'), filterClear: $('filter-clear'),
+  loginForm: $('login-form'), session: $('admin-session'), logout: $('logout'), itemForm: $('item-form'),
+};
+let currentNiche = '';
+
+// ---------- utilidades ----------
+const getToken = () => sessionStorage.getItem(TOKEN_KEY);
+const setToken = (t) => (t ? sessionStorage.setItem(TOKEN_KEY, t) : sessionStorage.removeItem(TOKEN_KEY));
+
+function showMsg(target, text, kind = 'error') {
+  target.className = `msg ${kind}`;
+  target.textContent = text || '';
+}
+
+function safeHttpUrl(value) {
+  try {
+    const u = new URL(value);
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+const STATUS_TEXT = {
+  400: 'Datos no válidos',
+  401: 'No autorizado: inicia sesión de nuevo',
+  403: 'Operación no permitida',
+  404: 'No encontrado',
+  413: 'La imagen supera el tamaño máximo permitido (2 MB)',
+  415: 'Formato de imagen no soportado: usa PNG, JPEG o WebP',
+  429: 'Demasiadas peticiones, espera un momento',
+};
+
+class ApiError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+
+async function api(path, { method = 'GET', body, auth = false, json } = {}) {
+  const headers = {};
+  if (json !== undefined) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(json); }
+  if (auth && getToken()) headers.Authorization = `Bearer ${getToken()}`;
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { method, headers, body });
+  } catch {
+    throw new ApiError(0, 'No se pudo conectar con el servidor. Revisa tu conexión.');
+  }
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const base = STATUS_TEXT[res.status] || `Error ${res.status}`;
+    const detail = data?.error?.message;
+    if (res.status === 401 && auth) { setToken(null); renderSession(); }
+    throw new ApiError(res.status, detail && res.status === 400 ? `${base}: ${detail}` : base);
+  }
+  return data;
+}
+
+// ---------- construcción segura de DOM (sin innerHTML) ----------
+function el(tag, props = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'text') node.textContent = v;
+    else if (k === 'class') node.className = v;
+    else node.setAttribute(k, v);
+  }
+  for (const c of children) if (c) node.append(c);
+  return node;
+}
+
+const clicksLabel = (n) => `${n} ${n === 1 ? 'clic' : 'clics'}`;
+
+function renderCard(item) {
+  const clicks = el('span', { class: 'clicks', text: clicksLabel(Number(item.clicks) || 0) });
+
+  const img = el('img', { alt: String(item.title ?? ''), loading: 'lazy', decoding: 'async' });
+  img.src = `${API_BASE}${item.image_url}`;
+
+  const url = safeHttpUrl(item.affiliate_url);
+  let offer;
+  if (url) {
+    offer = el('a', { class: 'btn', href: url, target: '_blank', rel: 'noopener noreferrer', text: 'Ver oferta' });
+    // El enlace abre la pestaña de forma nativa (sin bloqueo de popups); el clic se registra en paralelo.
+    offer.addEventListener('click', async () => {
+      try {
+        const r = await api(`/items/${encodeURIComponent(item.id)}/click`, { method: 'POST' });
+        clicks.textContent = clicksLabel(r.clicks);
+      } catch (e) {
+        showMsg(els.listMsg, `No se pudo registrar el clic: ${e.message}`);
+      }
+    });
+  } else {
+    offer = el('span', { class: 'clicks', text: 'Enlace no disponible' });
+  }
+
+  const actions = el('div', { class: 'row' }, [offer]);
+  const card = el('article', { class: 'card' }, [
+    img,
+    el('div', { class: 'body' }, [
+      el('span', { class: 'niche', text: String(item.niche ?? '') }),
+      el('h2', { text: String(item.title ?? '') }),
+      el('p', { text: String(item.description ?? '') }),
+      clicks,
+      actions,
+    ]),
+  ]);
+
+  if (getToken()) {
+    const del = el('button', { type: 'button', class: 'danger', text: 'Eliminar' });
+    del.addEventListener('click', async () => {
+      if (!confirm(`¿Eliminar "${item.title}"?`)) return;
+      del.disabled = true;
+      try {
+        await api(`/items/${encodeURIComponent(item.id)}`, { method: 'DELETE', auth: true });
+        card.remove();
+        if (!els.grid.children.length) renderEmpty();
+        showMsg(els.listMsg, 'Oferta eliminada.', 'ok');
+      } catch (e) {
+        del.disabled = false;
+        showMsg(els.listMsg, e.message);
+      }
+    });
+    actions.append(del);
+  }
+  return card;
+}
+
+function renderEmpty() {
+  els.grid.replaceChildren(el('p', { class: 'empty', text: currentNiche ? `No hay ofertas en "${currentNiche}".` : 'Todavía no hay ofertas.' }));
+}
+
+async function loadItems() {
+  showMsg(els.listMsg, '');
+  const qs = new URLSearchParams({ limit: '100' });
+  if (currentNiche) qs.set('niche', currentNiche);
+  try {
+    const { items } = await api(`/items?${qs}`);
+    if (!items.length) return renderEmpty();
+    els.grid.replaceChildren(...items.map(renderCard));
+  } catch (e) {
+    els.grid.replaceChildren();
+    showMsg(els.listMsg, e.message);
+  }
+}
+
+// ---------- admin ----------
+function renderSession() {
+  const logged = Boolean(getToken());
+  els.loginForm.hidden = logged;
+  els.session.hidden = !logged;
+}
+
+els.loginForm.addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const btn = els.loginForm.querySelector('button[type="submit"]'); btn.disabled = true;
+  const fd = new FormData(els.loginForm);
+  try {
+    const { token } = await api('/auth/login', { method: 'POST', json: { email: fd.get('email'), password: fd.get('password') } });
+    setToken(token);
+    els.loginForm.reset();
+    renderSession();
+    showMsg(els.adminMsg, 'Sesión iniciada.', 'ok');
+    loadItems();
+  } catch (e) {
+    showMsg(els.adminMsg, e.status === 401 ? 'Email o contraseña incorrectos.' : e.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+els.logout.addEventListener('click', () => {
+  setToken(null);
+  renderSession();
+  showMsg(els.adminMsg, 'Sesión cerrada.', 'ok');
+  loadItems();
+});
+
+els.itemForm.addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const fd = new FormData(els.itemForm);
+  if (!safeHttpUrl(fd.get('affiliate_url'))) return showMsg(els.adminMsg, 'La URL de afiliado debe empezar por http:// o https://');
+  const file = fd.get('image');
+  if (!file || !file.size) return showMsg(els.adminMsg, 'Selecciona una imagen.');
+  const btn = els.itemForm.querySelector('button[type="submit"]'); btn.disabled = true;
+  try {
+    await api('/items', { method: 'POST', body: fd, auth: true });
+    els.itemForm.reset();
+    showMsg(els.adminMsg, 'Oferta publicada.', 'ok');
+    loadItems();
+  } catch (e) {
+    showMsg(els.adminMsg, e.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ---------- filtro ----------
+els.filterForm.addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  currentNiche = els.filterNiche.value.trim();
+  loadItems();
+});
+els.filterClear.addEventListener('click', () => {
+  els.filterNiche.value = '';
+  currentNiche = '';
+  loadItems();
+});
+
+renderSession();
+loadItems();
+</script>
+</body>
+</html>
