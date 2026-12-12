@@ -5,6 +5,7 @@ import re
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
+from collections import defaultdict
 from pathlib import Path
 from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -15,25 +16,14 @@ from publicar import API_URL, TIMEOUT, obtener_token, publicar_item
 
 AFFILIATE_TAG = os.getenv("AFFILIATE_TAG", "tu-tag-21")
 
-# Feeds de secciones de compras y ofertas (/seleccion/index.xml y Compradicción)
-NICHOS_FEEDS = {
-    "tecnologia": [
-        "https://www.xataka.com/seleccion/index.xml",
-        "https://www.compradiccion.com/index.xml",
-    ],
-    "gaming": [
-        "https://www.vidaextra.com/seleccion/index.xml",
-        "https://www.vidaextra.com/index.xml",
-    ],
-    "deporte": [
-        "https://www.vitonica.com/seleccion/index.xml",
-        "https://www.vitonica.com/index.xml",
-    ],
-    "hogar": [
-        "https://www.decoesfera.com/seleccion/index.xml",
-        "https://www.compradiccion.com/electrodomesticos-y-hogar/index.xml",
-    ],
-}
+# Fuentes RSS activas (url_feed, nicho_por_defecto)
+FEEDS_FUENTES = [
+    ("https://www.compradiccion.com/index.xml", "tecnologia"),
+    ("https://www.xataka.com/index.xml", "tecnologia"),
+    ("https://www.vidaextra.com/index.xml", "gaming"),
+    ("https://www.vitonica.com/index.xml", "deporte"),
+    ("https://decoracion.trendencias.com/index.xml", "hogar"),
+]
 
 TIENDAS_SOPORTADAS = (
     "amazon.es",
@@ -61,8 +51,18 @@ def obtener_titulos_existentes() -> set[str]:
     return {item["title"].strip().lower() for item in resp.json().get("items", [])}
 
 
+def clasificar_nicho(categorias_xml: list[str], defecto: str) -> str:
+    texto = " ".join(categorias_xml).lower()
+    if any(k in texto for k in ("consola", "videojuego", "gaming", "pc gaming")):
+        return "gaming"
+    if any(k in texto for k in ("deporte", "fitness", "running", "ciclismo", "salud")):
+        return "deporte"
+    if any(k in texto for k in ("hogar", "electrodoméstic", "electrodomestic", "cocina", "decoraci")):
+        return "hogar"
+    return defecto
+
+
 def desenvolver_url(url_bruta: str) -> str:
-    """Extrae la URL real de tienda si viene dentro de un redirigidor (?url=...)."""
     limpia = html.unescape(url_bruta).strip()
     partes = urlsplit(limpia)
     if "redirect" in partes.path.lower() or "webedia-afilia" in partes.netloc.lower():
@@ -73,7 +73,6 @@ def desenvolver_url(url_bruta: str) -> str:
 
 
 def extraer_enlace_tienda(html_contenido: str) -> str:
-    """Busca los enlaces del post, los desenvuelve y prioriza Amazon/tiendas."""
     enlaces_brutos = re.findall(r'href=["\'](https?://[^"\']+)["\']', html_contenido, re.IGNORECASE)
     candidatos_tienda = []
 
@@ -81,11 +80,9 @@ def extraer_enlace_tienda(html_contenido: str) -> str:
         real = desenvolver_url(bruto)
         dominio = urlsplit(real).netloc.lower()
         if any(tienda in dominio for tienda in TIENDAS_SOPORTADAS):
-            # Prioriza enlaces directos a ficha de producto frente a portadas
             if urlsplit(real).path not in ("", "/"):
                 candidatos_tienda.append(real)
 
-    # Si hay enlace de Amazon, lo elegimos primero
     for url in candidatos_tienda:
         if "amazon.es" in urlsplit(url).netloc.lower():
             return url
@@ -93,7 +90,6 @@ def extraer_enlace_tienda(html_contenido: str) -> str:
 
 
 def inyectar_afiliado(url_tienda: str, tag: str) -> str:
-    """Elimina tags de afiliado ajenos e inyecta el tuyo en la URL de la tienda."""
     partes = urlsplit(url_tienda)
     if partes.scheme not in ("http", "https"):
         return ""
@@ -153,7 +149,7 @@ def descargar_imagen_valida(url_img: str) -> str | None:
         return None
 
 
-def parsear_feed_ofertas(url_feed: str) -> list[dict]:
+def parsear_feed_ofertas(url_feed: str, nicho_defecto: str) -> list[dict]:
     resp = requests.get(url_feed, headers=HEADERS_HTTP, timeout=25)
     resp.raise_for_status()
     raiz = ET.fromstring(resp.content)
@@ -164,11 +160,14 @@ def parsear_feed_ofertas(url_feed: str) -> list[dict]:
     for entrada in entradas:
         titulo = ""
         cuerpo_html = ""
+        categorias = []
 
         for hijo in entrada:
             nombre = hijo.tag.split("}")[-1].lower()
             if nombre == "title" and hijo.text:
                 titulo = html.unescape(hijo.text).strip()
+            elif nombre == "category" and hijo.text:
+                categorias.append(hijo.text.strip())
             elif nombre in ("description", "summary", "content", "encoded") and hijo.text:
                 if len(hijo.text) > len(cuerpo_html):
                     cuerpo_html = hijo.text
@@ -183,6 +182,7 @@ def parsear_feed_ofertas(url_feed: str) -> list[dict]:
                 {
                     "title": titulo[:140],
                     "description": limpiar_texto(cuerpo_html),
+                    "niche": clasificar_nicho(categorias, nicho_defecto),
                     "store_url": url_tienda,
                     "image_url": img_url,
                 }
@@ -203,54 +203,51 @@ def main():
     print("1/3 Autenticando y descargando índice de productos existentes...")
     token = obtener_token(email, password)
     existentes = obtener_titulos_existentes()
+    subidos_por_nicho = defaultdict(int)
     total_subidos = 0
 
-    for nicho, feeds in NICHOS_FEEDS.items():
-        print(f"\n2/3 Buscando ofertas reales para [{nicho}]...")
-        subidos_nicho = 0
+    for feed_url, nicho_defecto in FEEDS_FUENTES:
+        print(f"\n2/3 Analizando feed -> {feed_url}")
+        try:
+            candidatos = parsear_feed_ofertas(feed_url, nicho_defecto)
+        except Exception as err:
+            print(f"  [Aviso] Feed omitido: {err}")
+            continue
 
-        for feed_url in feeds:
-            if subidos_nicho >= args.max_por_nicho:
-                break
-            try:
-                candidatos = parsear_feed_ofertas(feed_url)
-            except Exception as err:
-                print(f"  [Aviso] Feed omitido ({feed_url}): {err}")
+        for item in candidatos:
+            nicho = item["niche"]
+            if subidos_por_nicho[nicho] >= args.max_por_nicho:
+                continue
+            if item["title"].lower() in existentes:
                 continue
 
-            for item in candidatos:
-                if subidos_nicho >= args.max_por_nicho:
-                    break
-                if item["title"].lower() in existentes:
-                    continue
+            url_monetizada = inyectar_afiliado(item["store_url"], AFFILIATE_TAG)
+            if not url_monetizada:
+                continue
 
-                url_monetizada = inyectar_afiliado(item["store_url"], AFFILIATE_TAG)
-                if not url_monetizada:
-                    continue
+            ruta_tmp = descargar_imagen_valida(item["image_url"])
+            if not ruta_tmp:
+                continue
 
-                ruta_tmp = descargar_imagen_valida(item["image_url"])
-                if not ruta_tmp:
-                    continue
-
-                try:
-                    creado = publicar_item(
-                        token=token,
-                        title=item["title"],
-                        description=item["description"],
-                        niche=nicho,
-                        url=url_monetizada,
-                        image_path=ruta_tmp,
-                    )
-                    existentes.add(item["title"].lower())
-                    subidos_nicho += 1
-                    total_subidos += 1
-                    print(f"  + Oferta [{nicho}] ID {creado.get('id')}: {item['title']}")
-                    print(f"    -> Enlace tienda: {url_monetizada}")
-                except SystemExit as err:
-                    print(f"  ! Error subiendo '{item['title']}': {err}")
-                finally:
-                    if os.path.exists(ruta_tmp):
-                        os.remove(ruta_tmp)
+            try:
+                creado = publicar_item(
+                    token=token,
+                    title=item["title"],
+                    description=item["description"],
+                    niche=nicho,
+                    url=url_monetizada,
+                    image_path=ruta_tmp,
+                )
+                existentes.add(item["title"].lower())
+                subidos_por_nicho[nicho] += 1
+                total_subidos += 1
+                print(f"  + Oferta [{nicho}] ID {creado.get('id')}: {item['title']}")
+                print(f"    -> Enlace tienda: {url_monetizada}")
+            except SystemExit as err:
+                print(f"  ! Error subiendo '{item['title']}': {err}")
+            finally:
+                if os.path.exists(ruta_tmp):
+                    os.remove(ruta_tmp)
 
     print(f"\n3/3 Proceso completado. Nuevas ofertas publicadas: {total_subidos}")
 
