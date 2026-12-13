@@ -219,13 +219,35 @@ def parsear_feed_chollometro(url_feed: str) -> list[dict]:
     return ofertas
 
 
+def cargar_env(ruta: str) -> None:
+    """Lee CLAVE=valor de un .env (sin dependencias) sin pisar variables ya definidas en el entorno."""
+    try:
+        lineas = Path(ruta).read_text(encoding="utf-8-sig").splitlines()
+    except OSError as err:
+        sys.exit(f"No se pudo leer {ruta}: {err}")
+    for linea in lineas:
+        linea = linea.strip()
+        if not linea or linea.startswith("#") or "=" not in linea:
+            continue
+        clave, valor = (p.strip() for p in linea.split("=", 1))
+        if len(valor) >= 2 and valor[0] == valor[-1] and valor[0] in "\"'":
+            valor = valor[1:-1]
+        if clave and clave not in os.environ:
+            os.environ[clave] = valor
+
+
 def main():
     parser = argparse.ArgumentParser(description="Recolector de productos individuales reales")
     parser.add_argument("--max-por-nicho", type=int, default=2, help="Máximo de productos nuevos por nicho")
+    parser.add_argument("--env-file", default=None,
+                        help="Archivo .env del que leer AFILIADOS_EMAIL / AFILIADOS_PASSWORD (y opcionalmente AFFILIATE_TAG)")
     args = parser.parse_args()
+    if args.env_file:
+        cargar_env(args.env_file)
+    tag = (os.getenv("AFFILIATE_TAG") or AFFILIATE_TAG).strip()
 
-    if not TAG_VALIDO.match(AFFILIATE_TAG) or AFFILIATE_TAG == "tu-tag-21":
-        sys.exit(f"AFFILIATE_TAG invalido ({AFFILIATE_TAG!r}): debe ser tu tag real de Amazon.es, ej. tunombre-21")
+    if not TAG_VALIDO.match(tag) or tag == "tu-tag-21":
+        sys.exit(f"AFFILIATE_TAG invalido ({tag!r}): debe ser tu tag real de Amazon.es, ej. tunombre-21")
 
     email = os.getenv("AFILIADOS_EMAIL")
     password = os.getenv("AFILIADOS_PASSWORD")
@@ -257,7 +279,7 @@ def main():
             if not url_bruta:
                 continue
 
-            url_monetizada = inyectar_afiliado(url_bruta, AFFILIATE_TAG)
+            url_monetizada = inyectar_afiliado(url_bruta, tag)
             if not url_monetizada:
                 continue
 
