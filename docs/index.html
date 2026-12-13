@@ -37,7 +37,7 @@
   a { color: inherit; }
   input, textarea, button, select { font: inherit; color: inherit; }
   :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
-  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 1.25rem; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(1.25rem, 4vw, 2.5rem); }
 
   /* ---------- cabecera ---------- */
   .topbar {
@@ -66,8 +66,12 @@
       var(--ink);
     color: #fff; padding: 3.2rem 0 4.6rem;
   }
-  .hero h1 { font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.05; letter-spacing: -.03em; margin: 0 0 .8rem; max-width: 14ch; }
-  .hero h1 mark { background: var(--brand); color: var(--brand-ink); padding: 0 .15em; border-radius: 6px; }
+  .hero h1 { font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.18; letter-spacing: -.03em; margin: 0 0 1rem; max-width: 15ch; }
+  /* inline-block con su propio interlineado: la caja amarilla no invade la linea de arriba */
+  .hero h1 mark {
+    display: inline-block; line-height: 1; padding: .04em .18em .1em; margin: .04em 0;
+    background: var(--brand); color: var(--brand-ink); border-radius: 8px; transform: rotate(-1.5deg);
+  }
   .hero p { margin: 0; color: rgb(255 255 255 / .75); font-size: 1.1rem; max-width: 46ch; }
   .stats { display: flex; gap: 1.6rem; margin-top: 1.6rem; flex-wrap: wrap; }
   .stat b { display: block; font-size: 1.6rem; color: var(--brand); line-height: 1.1; }
