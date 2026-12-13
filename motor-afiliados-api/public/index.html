@@ -70,6 +70,9 @@
   .card h2 { font-size: 1.05rem; margin: 0; }
   .card p { margin: 0; color: var(--muted); font-size: .92rem; flex: 1; white-space: pre-line; }
   .clicks { font-size: .85rem; color: var(--muted); }
+  .price-row { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+  .price { font-size: 1.25rem; font-weight: 700; color: var(--ok); }
+  .store { font-size: .8rem; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 0 .5rem; }
   .empty { color: var(--muted); text-align: center; padding: 2rem 0; }
 </style>
 </head>
@@ -103,6 +106,8 @@
         <label>Descripción <textarea name="description" rows="3" required></textarea></label>
         <label>Nicho <input name="niche" required></label>
         <label>URL de afiliado <input name="affiliate_url" type="url" required placeholder="https://..."></label>
+        <label>Precio en € (opcional) <input name="price" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label>Tienda (opcional) <input name="store" maxlength="100" placeholder="Amazon"></label>
         <label>Imagen (PNG, JPEG o WebP, máx. 2 MB)
           <input name="image" type="file" required accept="image/png,image/jpeg,image/webp">
         </label>
@@ -195,6 +200,16 @@ function el(tag, props = {}, children = []) {
 }
 
 const clicksLabel = (n) => `${n} ${n === 1 ? 'clic' : 'clics'}`;
+const euros = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
+
+// Etiqueta de precio + tienda; null si el item no tiene ninguno de los dos
+function priceRow(item) {
+  const parts = [];
+  const price = item.price === null || item.price === undefined ? NaN : Number(item.price);
+  if (Number.isFinite(price)) parts.push(el('span', { class: 'price', text: euros.format(price) }));
+  if (item.store) parts.push(el('span', { class: 'store', text: String(item.store) }));
+  return parts.length ? el('div', { class: 'price-row' }, parts) : null;
+}
 
 function renderCard(item) {
   const clicks = el('span', { class: 'clicks', text: clicksLabel(Number(item.clicks) || 0) });
@@ -225,6 +240,7 @@ function renderCard(item) {
     el('div', { class: 'body' }, [
       el('span', { class: 'niche', text: String(item.niche ?? '') }),
       el('h2', { text: String(item.title ?? '') }),
+      ...[priceRow(item)].filter(Boolean),
       el('p', { text: String(item.description ?? '') }),
       clicks,
       actions,

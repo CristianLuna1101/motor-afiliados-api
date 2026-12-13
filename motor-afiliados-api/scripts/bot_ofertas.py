@@ -125,11 +125,14 @@ def precio_a_numero(precio: str) -> float | None:
     return valor if valor >= 0 else None
 
 
-def limpiar_descripcion(raw_html: str, precio: str, tienda: str, max_len: int = 220) -> str:
+def limpiar_descripcion(raw_html: str, tienda: str, max_len: int = 220) -> str:
+    """Texto plano sin precio ni tienda al inicio: ya van en los campos price y store."""
     sin_tags = re.sub(r"<[^>]+>", " ", raw_html or "")
     limpio = re.sub(r"\s+", " ", html.unescape(sin_tags)).strip()
-    prefijo = f"{precio} en {tienda} · " if precio else f"Oferta en {tienda} · "
-    texto_completo = f"{prefijo}{limpio}" if limpio else f"{prefijo}Producto seleccionado."
+    # Chollometro empieza con "21,90€ - Amazon"; Amazon añade "Acerca de este producto"
+    limpio = re.sub(rf"^[\d.,]+\s*€?\s*[-–·]\s*{re.escape(tienda)}\s*", "", limpio, flags=re.IGNORECASE)
+    limpio = re.sub(r"^Acerca de este producto\s*[•·:-]?\s*", "", limpio, flags=re.IGNORECASE)
+    texto_completo = limpio or f"Oferta en {tienda}."
     if len(texto_completo) <= max_len:
         return texto_completo
     return texto_completo[: max_len - 3].rsplit(" ", 1)[0] + "..."
@@ -206,7 +209,7 @@ def parsear_feed_chollometro(url_feed: str) -> list[dict]:
                 {
                     "deal_id": match_id.group(1),
                     "title": titulo[:140],
-                    "description": limpiar_descripcion(it.findtext("description") or "", precio, tienda),
+                    "description": limpiar_descripcion(it.findtext("description") or "", tienda),
                     "niche": nicho,
                     "tienda": tienda,
                     "precio": precio,
