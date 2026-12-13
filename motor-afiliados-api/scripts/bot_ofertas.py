@@ -7,7 +7,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path
-from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import requests
 
@@ -16,31 +16,27 @@ from publicar import API_URL, TIMEOUT, obtener_token, publicar_item
 
 AFFILIATE_TAG = os.getenv("AFFILIATE_TAG", "tu-tag-21")
 
-# Fuentes RSS activas (url_feed, nicho_por_defecto)
-FEEDS_FUENTES = [
-    ("https://www.compradiccion.com/index.xml", "tecnologia"),
-    ("https://www.xataka.com/index.xml", "tecnologia"),
-    ("https://www.vidaextra.com/index.xml", "gaming"),
-    ("https://www.vitonica.com/index.xml", "deporte"),
-    ("https://decoracion.trendencias.com/index.xml", "hogar"),
+FEEDS_CHOLLOMETRO = [
+    "https://www.chollometro.com/rss",
+    "https://www.chollometro.com/rss/nuevos",
 ]
 
 TIENDAS_SOPORTADAS = (
-    "amazon.es",
-    "amzn.to",
-    "pccomponentes.com",
-    "mediamarkt.es",
-    "ebay.es",
-    "aliexpress.com",
-    "decathlon.es",
-    "elcorteingles.es",
-    "fnac.es",
-    "miravia.es",
+    "amazon",
+    "pccomponentes",
+    "mediamarkt",
+    "aliexpress",
+    "decathlon",
+    "el corte ingles",
+    "fnac",
+    "miravia",
+    "ebay",
 )
 
 HEADERS_HTTP = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
     "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+    "Accept-Language": "es-ES,es;q=0.9",
 }
 
 
@@ -51,42 +47,30 @@ def obtener_titulos_existentes() -> set[str]:
     return {item["title"].strip().lower() for item in resp.json().get("items", [])}
 
 
-def clasificar_nicho(categorias_xml: list[str], defecto: str) -> str:
-    texto = " ".join(categorias_xml).lower()
-    if any(k in texto for k in ("consola", "videojuego", "gaming", "pc gaming")):
+def clasificar_nicho(categoria_xml: str, titulo: str) -> str:
+    texto = f"{categoria_xml} {titulo}".lower()
+    if any(k in texto for k in ("videojuego", "consola", "playstation", "ps5", "xbox", "nintendo", "switch", "steam", "gaming", "rtx")):
         return "gaming"
-    if any(k in texto for k in ("deporte", "fitness", "running", "ciclismo", "salud")):
-        return "deporte"
-    if any(k in texto for k in ("hogar", "electrodoméstic", "electrodomestic", "cocina", "decoraci")):
+    if any(k in texto for k in ("hogar", "cocina", "aspirador", "freidora", "cafetera", "bricolaje", "herramienta", "jardín", "colchón", "electrodoméstic", "plancha", "luces")):
         return "hogar"
-    return defecto
+    if any(k in texto for k in ("deporte", "fitness", "gimnasio", "ciclismo", "bicicleta", "running", "zapatillas", "montaña", "senderismo", "camping")):
+        return "deporte"
+    if any(k in texto for k in ("electrónica", "informática", "telefonía", "móvil", "portátil", "tablet", "auricular", "altavoz", "televisor", "smart tv", "monitor", "ssd", "cargador", "buds")):
+        return "tecnologia"
+    return ""
 
 
-def desenvolver_url(url_bruta: str) -> str:
-    limpia = html.unescape(url_bruta).strip()
-    partes = urlsplit(limpia)
-    if "redirect" in partes.path.lower() or "webedia-afilia" in partes.netloc.lower():
-        qs = parse_qs(partes.query)
-        if "url" in qs and qs["url"]:
-            return qs["url"][0].strip()
-    return limpia
-
-
-def extraer_enlace_tienda(html_contenido: str) -> str:
-    enlaces_brutos = re.findall(r'href=["\'](https?://[^"\']+)["\']', html_contenido, re.IGNORECASE)
-    candidatos_tienda = []
-
-    for bruto in enlaces_brutos:
-        real = desenvolver_url(bruto)
-        dominio = urlsplit(real).netloc.lower()
-        if any(tienda in dominio for tienda in TIENDAS_SOPORTADAS):
-            if urlsplit(real).path not in ("", "/"):
-                candidatos_tienda.append(real)
-
-    for url in candidatos_tienda:
-        if "amazon.es" in urlsplit(url).netloc.lower():
-            return url
-    return candidatos_tienda[0] if candidatos_tienda else ""
+def resolver_url_tienda(deal_id: str) -> str:
+    visit_url = f"https://www.chollometro.com/visit/threadmain/{deal_id}"
+    try:
+        with requests.get(visit_url, headers=HEADERS_HTTP, allow_redirects=True, stream=True, timeout=15) as resp:
+            url_final = resp.url
+        dominio = urlsplit(url_final).netloc.lower()
+        if not dominio or "chollometro.com" in dominio:
+            return ""
+        return url_final
+    except requests.RequestException:
+        return ""
 
 
 def inyectar_afiliado(url_tienda: str, tag: str) -> str:
@@ -96,103 +80,123 @@ def inyectar_afiliado(url_tienda: str, tag: str) -> str:
     params_filtrados = [
         (k, v)
         for k, v in parse_qsl(partes.query)
-        if not k.lower().startswith("utm_")
-        and k.lower() not in ("tag", "ref", "ascsubtag", "linkcode", "camp", "creative", "psc")
+        if not k.lower().startswith(("utm_", "aff_"))
+        and k.lower()
+        not in (
+            "tag",
+            "ref",
+            "ascsubtag",
+            "linkcode",
+            "camp",
+            "creative",
+            "psc",
+            "smid",
+            "dp",
+            "sk",
+            "tt",
+            "terminal_id",
+            "afsmartredirect",
+        )
     ]
-    params_filtrados.append(("tag", tag))
+    if "amazon." in partes.netloc.lower():
+        params_filtrados.append(("tag", tag))
     return urlunsplit((partes.scheme, partes.netloc, partes.path, urlencode(params_filtrados), ""))
 
 
-def limpiar_texto(raw_html: str, max_len: int = 220) -> str:
+def limpiar_descripcion(raw_html: str, precio: str, tienda: str, max_len: int = 220) -> str:
     sin_tags = re.sub(r"<[^>]+>", " ", raw_html or "")
     limpio = re.sub(r"\s+", " ", html.unescape(sin_tags)).strip()
-    if len(limpio) <= max_len:
-        return limpio or "Oferta destacada en tienda seleccionada."
-    return limpio[: max_len - 3].rsplit(" ", 1)[0] + "..."
-
-
-def extraer_url_imagen(entrada: ET.Element, html_contenido: str) -> str:
-    for elem in entrada.iter():
-        tag_local = elem.tag.split("}")[-1].lower()
-        if tag_local in ("enclosure", "content", "thumbnail"):
-            url = elem.attrib.get("url", "")
-            tipo = elem.attrib.get("type", "")
-            if url.startswith("http") and (not tipo or tipo.startswith("image/")):
-                return url
-
-    match = re.search(r'<img[^>]+src=["\'](https?://[^"\']+)["\']', html_contenido, re.IGNORECASE)
-    return match.group(1) if match else ""
+    prefijo = f"{precio} en {tienda} · " if precio else f"Oferta en {tienda} · "
+    texto_completo = f"{prefijo}{limpio}" if limpio else f"{prefijo}Producto seleccionado."
+    if len(texto_completo) <= max_len:
+        return texto_completo
+    return texto_completo[: max_len - 3].rsplit(" ", 1)[0] + "..."
 
 
 def descargar_imagen_valida(url_img: str) -> str | None:
     if not url_img:
         return None
-    try:
-        resp = requests.get(url_img, headers=HEADERS_HTTP, timeout=20)
-        if resp.status_code != 200 or len(resp.content) < 512:
-            return None
-        cabecera = resp.content[:12]
-        if cabecera.startswith(b"\x89PNG\r\n\x1a\n"):
-            ext = ".png"
-        elif cabecera.startswith(b"\xff\xd8\xff"):
-            ext = ".jpg"
-        elif cabecera[:4] == b"RIFF" and cabecera[8:12] == b"WEBP":
-            ext = ".webp"
-        else:
-            return None
+    url_hd = re.sub(r"/re/\d+x\d+/qt/\d+/", "/re/768x768/qt/80/", url_img)
+    candidatas = [url_hd, url_img] if url_hd != url_img else [url_img]
 
-        tmp = tempfile.NamedTemporaryFile(delete=False, suffix=ext)
-        tmp.write(resp.content)
-        tmp.close()
-        return tmp.name
-    except requests.RequestException:
-        return None
+    for candidata in candidatas:
+        try:
+            resp = requests.get(candidata, headers=HEADERS_HTTP, timeout=15)
+            if resp.status_code != 200 or len(resp.content) < 512:
+                continue
+            cabecera = resp.content[:12]
+            if cabecera.startswith(b"\x89PNG\r\n\x1a\n"):
+                ext = ".png"
+            elif cabecera.startswith(b"\xff\xd8\xff"):
+                ext = ".jpg"
+            elif cabecera[:4] == b"RIFF" and cabecera[8:12] == b"WEBP":
+                ext = ".webp"
+            else:
+                continue
+
+            tmp = tempfile.NamedTemporaryFile(delete=False, suffix=ext)
+            tmp.write(resp.content)
+            tmp.close()
+            return tmp.name
+        except requests.RequestException:
+            continue
+    return None
 
 
-def parsear_feed_ofertas(url_feed: str, nicho_defecto: str) -> list[dict]:
-    resp = requests.get(url_feed, headers=HEADERS_HTTP, timeout=25)
+def parsear_feed_chollometro(url_feed: str) -> list[dict]:
+    resp = requests.get(url_feed, headers=HEADERS_HTTP, timeout=20)
     resp.raise_for_status()
     raiz = ET.fromstring(resp.content)
-    resultados = []
+    ofertas = []
 
-    entradas = [el for el in raiz.iter() if el.tag.split("}")[-1].lower() in ("item", "entry")]
-
-    for entrada in entradas:
-        titulo = ""
-        cuerpo_html = ""
-        categorias = []
-
-        for hijo in entrada:
-            nombre = hijo.tag.split("}")[-1].lower()
-            if nombre == "title" and hijo.text:
-                titulo = html.unescape(hijo.text).strip()
-            elif nombre == "category" and hijo.text:
-                categorias.append(hijo.text.strip())
-            elif nombre in ("description", "summary", "content", "encoded") and hijo.text:
-                if len(hijo.text) > len(cuerpo_html):
-                    cuerpo_html = hijo.text
-
-        url_tienda = extraer_enlace_tienda(cuerpo_html)
-        if not url_tienda:
+    for it in raiz.findall(".//item"):
+        titulo = html.unescape((it.findtext("title") or "").strip())
+        if not titulo or "recopilatorio" in titulo.lower():
             continue
 
-        img_url = extraer_url_imagen(entrada, cuerpo_html)
-        if titulo and img_url:
-            resultados.append(
+        merchant_el = next((el for el in it if el.tag.split("}")[-1] == "merchant"), None)
+        if merchant_el is None:
+            continue
+
+        tienda = merchant_el.attrib.get("name", "").strip()
+        precio = merchant_el.attrib.get("price", "").strip()
+        if not any(t in tienda.lower() for t in TIENDAS_SOPORTADAS):
+            continue
+
+        categoria = (it.findtext("category") or "").strip()
+        nicho = clasificar_nicho(categoria, titulo)
+        if not nicho:
+            continue
+
+        guid = (it.findtext("guid") or it.findtext("link") or "").strip()
+        match_id = re.search(r"-(\d+)(?:\?|$)", guid)
+        if not match_id:
+            continue
+
+        img_url = ""
+        for el in it:
+            if el.tag.split("}")[-1] in ("content", "thumbnail") and el.attrib.get("url"):
+                img_url = el.attrib["url"].strip()
+                break
+
+        if img_url:
+            ofertas.append(
                 {
+                    "deal_id": match_id.group(1),
                     "title": titulo[:140],
-                    "description": limpiar_texto(cuerpo_html),
-                    "niche": clasificar_nicho(categorias, nicho_defecto),
-                    "store_url": url_tienda,
+                    "description": limpiar_descripcion(it.findtext("description") or "", precio, tienda),
+                    "niche": nicho,
+                    "tienda": tienda,
+                    "precio": precio,
                     "image_url": img_url,
                 }
             )
-    return resultados
+    return ofertas
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Recolector de ofertas reales multi-nicho")
-    parser.add_argument("--max-por-nicho", type=int, default=2, help="Máximo de ofertas nuevas por nicho")
+    parser = argparse.ArgumentParser(description="Recolector de productos individuales reales")
+    parser.add_argument("--max-por-nicho", type=int, default=2, help="Máximo de productos nuevos por nicho")
     args = parser.parse_args()
 
     email = os.getenv("AFILIADOS_EMAIL")
@@ -206,10 +210,10 @@ def main():
     subidos_por_nicho = defaultdict(int)
     total_subidos = 0
 
-    for feed_url, nicho_defecto in FEEDS_FUENTES:
-        print(f"\n2/3 Analizando feed -> {feed_url}")
+    for feed_url in FEEDS_CHOLLOMETRO:
+        print(f"\n2/3 Analizando feed de productos -> {feed_url}")
         try:
-            candidatos = parsear_feed_ofertas(feed_url, nicho_defecto)
+            candidatos = parsear_feed_chollometro(feed_url)
         except Exception as err:
             print(f"  [Aviso] Feed omitido: {err}")
             continue
@@ -221,7 +225,11 @@ def main():
             if item["title"].lower() in existentes:
                 continue
 
-            url_monetizada = inyectar_afiliado(item["store_url"], AFFILIATE_TAG)
+            url_bruta = resolver_url_tienda(item["deal_id"])
+            if not url_bruta:
+                continue
+
+            url_monetizada = inyectar_afiliado(url_bruta, AFFILIATE_TAG)
             if not url_monetizada:
                 continue
 
@@ -241,15 +249,15 @@ def main():
                 existentes.add(item["title"].lower())
                 subidos_por_nicho[nicho] += 1
                 total_subidos += 1
-                print(f"  + Oferta [{nicho}] ID {creado.get('id')}: {item['title']}")
-                print(f"    -> Enlace tienda: {url_monetizada}")
+                print(f"  + [{nicho}] ID {creado.get('id')} ({item['precio']} - {item['tienda']}): {item['title']}")
+                print(f"    -> Enlace final: {url_monetizada}")
             except SystemExit as err:
                 print(f"  ! Error subiendo '{item['title']}': {err}")
             finally:
                 if os.path.exists(ruta_tmp):
                     os.remove(ruta_tmp)
 
-    print(f"\n3/3 Proceso completado. Nuevas ofertas publicadas: {total_subidos}")
+    print(f"\n3/3 Proceso completado. Nuevos productos individuales publicados: {total_subidos}")
 
 
 if __name__ == "__main__":
