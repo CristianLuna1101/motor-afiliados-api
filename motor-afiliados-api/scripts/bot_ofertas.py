@@ -14,7 +14,9 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from publicar import API_URL, TIMEOUT, obtener_token, publicar_item
 
-AFFILIATE_TAG = os.getenv("AFFILIATE_TAG", "tu-tag-21")
+# El tag de Amazon Afiliados es publico (va en cada enlace); AFFILIATE_TAG permite sobrescribirlo
+AFFILIATE_TAG = (os.getenv("AFFILIATE_TAG") or "cristianlun06-21").strip()
+TAG_VALIDO = re.compile(r"^[a-z0-9][a-z0-9-]*-21$")
 
 FEEDS_CHOLLOMETRO = [
     "https://www.chollometro.com/rss",
@@ -218,6 +220,9 @@ def main():
     parser = argparse.ArgumentParser(description="Recolector de productos individuales reales")
     parser.add_argument("--max-por-nicho", type=int, default=2, help="Máximo de productos nuevos por nicho")
     args = parser.parse_args()
+
+    if not TAG_VALIDO.match(AFFILIATE_TAG) or AFFILIATE_TAG == "tu-tag-21":
+        sys.exit(f"AFFILIATE_TAG invalido ({AFFILIATE_TAG!r}): debe ser tu tag real de Amazon.es, ej. tunombre-21")
 
     email = os.getenv("AFILIADOS_EMAIL")
     password = os.getenv("AFILIADOS_PASSWORD")
