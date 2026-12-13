@@ -6,6 +6,7 @@ const config = require('./config');
 const pool = require('./db/pool');
 const authRoutes = require('./routes/auth.routes');
 const itemsRoutes = require('./routes/items.routes');
+const itemsController = require('./controllers/items.controller');
 const { errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
@@ -38,6 +39,7 @@ const limiter = (max) =>
 app.use('/auth', limiter(config.AUTH_RATE_LIMIT_MAX), authRoutes);
 app.use(limiter(config.PUBLIC_RATE_LIMIT_MAX));
 app.use('/items', itemsRoutes);
+app.get('/go/:id', itemsController.go);
 
 // 404 catch-all (sin wildcard)
 app.use((req, res) => {

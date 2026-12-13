@@ -13,7 +13,9 @@ const router = Router();
 
 router.post('/', requireAuth, upload.single('image'), controller.create);
 router.get('/', controller.list);
+router.get('/:id', controller.getOne);
 router.get('/:id/image', controller.image);
+router.post('/:id/videos', requireAuth, controller.addVideo);
 router.post('/:id/click', controller.click);
 router.delete('/:id', requireAuth, controller.remove);
 

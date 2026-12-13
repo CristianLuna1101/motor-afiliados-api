@@ -26,6 +26,8 @@ Node 22+, CommonJS, dotenv, Express 5, pg (sin ORM), zod, multer (memoryStorage)
 - `CREATE UNIQUE INDEX IF NOT EXISTS users_single_admin_idx ON users ((true));`
 - items(id SERIAL PK, title/description/niche/affiliate_url TEXT NOT NULL, clicks INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())
 - item_images(item_id INTEGER PK REFERENCES items(id) ON DELETE CASCADE, mime_type TEXT NOT NULL, data BYTEA NOT NULL)
+- items + (ALTER ADD COLUMN IF NOT EXISTS) price NUMERIC(10,2) CHECK >=0 (se devuelve `price::float8`), store TEXT, expires_at TIMESTAMPTZ — todos nullable
+- item_videos(id SERIAL PK, item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE, platform TEXT NOT NULL, url TEXT NOT NULL UNIQUE, created_at) + índice item_id
 - Pool: `pool.on('error', e => console.error('PG pool:', e.message))`, idleTimeoutMillis 30000, connectionTimeoutMillis 10000
 
 ## Reglas Express 5 / Zod / Seguridad
@@ -36,6 +38,7 @@ Node 22+, CommonJS, dotenv, Express 5, pg (sin ORM), zod, multer (memoryStorage)
 - Auth: email trim+lowercase+regex; password 8..72; PG 23505 -> 403; `jwt.verify(..., { algorithms: ['HS256'] })` en try/catch -> 401.
 - POST /items: requireAuth ANTES de `multer.single('image')`. Validar req.file (400 si falta) y req.body (affiliate_url con `new URL()`, solo http:/https:) ANTES de BD.
 - Magic bytes (len>=12): PNG `89 50 4E 47 0D 0A 1A 0A`, JPEG `FF D8 FF`, WebP `RIFF....WEBP`; si no -> 415.
+- POST /items/:id/videos: PG 23505 -> 409, 23503 -> 404. GET /go/:id: suma clic + 302 a affiliate_url, `Cache-Control: no-store`.
 - Insert items + item_images en transacción BEGIN/COMMIT/ROLLBACK, `client.release()` en finally.
 - GET /items/:id/image: res.type(mime_type), Content-Length, Cache-Control `public, max-age=31536000, immutable` ANTES de res.send(data).
 - Error handler central -> `{ "error": { "code", "message" } }`, sin stack:

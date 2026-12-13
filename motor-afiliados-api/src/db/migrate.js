@@ -24,6 +24,19 @@ CREATE TABLE IF NOT EXISTS item_images (
   mime_type TEXT NOT NULL,
   data BYTEA NOT NULL
 );
+
+ALTER TABLE items ADD COLUMN IF NOT EXISTS price NUMERIC(10,2) CHECK (price >= 0);
+ALTER TABLE items ADD COLUMN IF NOT EXISTS store TEXT;
+ALTER TABLE items ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS item_videos (
+  id SERIAL PRIMARY KEY,
+  item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+  platform TEXT NOT NULL,
+  url TEXT NOT NULL UNIQUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS item_videos_item_id_idx ON item_videos (item_id);
 `;
 
 async function migrate() {

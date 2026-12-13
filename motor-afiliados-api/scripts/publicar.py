@@ -19,7 +19,16 @@ def obtener_token(email: str, password: str) -> str:
     return resp.json()["token"]
 
 
-def publicar_item(token: str, title: str, description: str, niche: str, url: str, image_path: str) -> dict:
+def publicar_item(
+    token: str,
+    title: str,
+    description: str,
+    niche: str,
+    url: str,
+    image_path: str,
+    price: float | None = None,
+    store: str | None = None,
+) -> dict:
     if not os.path.isfile(image_path):
         sys.exit(f"No existe la imagen: {image_path}")
 
@@ -30,6 +39,10 @@ def publicar_item(token: str, title: str, description: str, niche: str, url: str
         "niche": niche,
         "affiliate_url": url,
     }
+    if price is not None:
+        datos["price"] = f"{price:.2f}"
+    if store:
+        datos["store"] = store
 
     with open(image_path, "rb") as f:
         archivos = {"image": (os.path.basename(image_path), f, mime_type)}
@@ -53,6 +66,8 @@ def main():
     parser.add_argument("--niche", required=True, help="Categoría o nicho")
     parser.add_argument("--url", required=True, help="Enlace de afiliado http/https")
     parser.add_argument("--image", required=True, help="Ruta local de la imagen (jpg/png/webp)")
+    parser.add_argument("--price", type=float, default=None, help="Precio en euros (opcional), ej. 19.99")
+    parser.add_argument("--store", default=None, help="Tienda (opcional), ej. Amazon")
     args = parser.parse_args()
 
     email = os.getenv("AFILIADOS_EMAIL")
@@ -64,7 +79,9 @@ def main():
     token = obtener_token(email, password)
 
     print("2/2 Subiendo producto e imagen...")
-    creado = publicar_item(token, args.title, args.description, args.niche, args.url, args.image)
+    creado = publicar_item(
+        token, args.title, args.description, args.niche, args.url, args.image, price=args.price, store=args.store
+    )
     print(f"Publicado correctamente -> ID: {creado.get('id')} | Título: {creado.get('title')}")
 
 

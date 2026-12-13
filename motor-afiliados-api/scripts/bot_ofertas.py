@@ -103,6 +103,26 @@ def inyectar_afiliado(url_tienda: str, tag: str) -> str:
     return urlunsplit((partes.scheme, partes.netloc, partes.path, urlencode(params_filtrados), ""))
 
 
+def precio_a_numero(precio: str) -> float | None:
+    """'19,99€' | '1.299,00 €' | '2.499€' | '1,299.00' -> float; None si no se puede interpretar.
+
+    El ultimo separador es decimal solo si le siguen 1-2 digitos; el resto son de miles.
+    """
+    texto = re.sub(r"[^\d.,]", "", precio or "")
+    if not re.search(r"\d", texto):
+        return None
+    corte = max(texto.rfind("."), texto.rfind(","))
+    if corte != -1 and 1 <= len(texto) - corte - 1 <= 2:
+        texto = re.sub(r"[.,]", "", texto[:corte]) + "." + texto[corte + 1:]
+    else:
+        texto = re.sub(r"[.,]", "", texto)
+    try:
+        valor = float(texto)
+    except ValueError:
+        return None
+    return valor if valor >= 0 else None
+
+
 def limpiar_descripcion(raw_html: str, precio: str, tienda: str, max_len: int = 220) -> str:
     sin_tags = re.sub(r"<[^>]+>", " ", raw_html or "")
     limpio = re.sub(r"\s+", " ", html.unescape(sin_tags)).strip()
@@ -245,6 +265,8 @@ def main():
                     niche=nicho,
                     url=url_monetizada,
                     image_path=ruta_tmp,
+                    price=precio_a_numero(item["precio"]),
+                    store=item["tienda"],
                 )
                 existentes.add(item["title"].lower())
                 subidos_por_nicho[nicho] += 1
