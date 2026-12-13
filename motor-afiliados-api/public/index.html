@@ -3,136 +3,273 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ofertas recomendadas</title>
+<title>Ofertas recomendadas · Chollos seleccionados cada día</title>
+<meta name="description" content="Chollos de tecnología, hogar, gaming y deporte seleccionados cada día.">
 <style>
   :root {
-    --bg: #f6f7f9;
+    --brand: #ffe600;
+    --brand-ink: #111111;
+    --ink: #0f1115;
+    --bg: #f4f5f7;
     --surface: #ffffff;
-    --text: #1d232b;
-    --muted: #5d6773;
-    --border: #e2e6eb;
-    --accent: #0b6bcb;
-    --accent-text: #ffffff;
+    --text: #16191f;
+    --muted: #616a76;
+    --border: #e3e6ea;
+    --hot: #ff4d2e;
+    --price: #0a8f5a;
     --danger: #c62828;
     --ok: #2e7d32;
-    --radius: 10px;
-    --gap: 1rem;
-    --shadow: 0 1px 2px rgb(0 0 0 / .06), 0 4px 12px rgb(0 0 0 / .05);
+    --radius: 16px;
+    --shadow: 0 1px 2px rgb(15 17 21 / .06), 0 8px 24px rgb(15 17 21 / .06);
+    --shadow-hover: 0 2px 4px rgb(15 17 21 / .08), 0 16px 40px rgb(15 17 21 / .14);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #12161b; --surface: #1b2128; --text: #e8ecf0; --muted: #9aa5b1;
-      --border: #2c343d; --accent: #4c9ef0; --accent-text: #0b1520;
-      --danger: #ef6b6b; --ok: #6cc070;
+      --bg: #0c0e12; --surface: #161a21; --text: #eef1f5; --muted: #9aa4b2;
+      --border: #262c35; --price: #3ddc97; --danger: #ef6b6b; --ok: #6cc070;
+      --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px rgb(0 0 0 / .3);
+      --shadow-hover: 0 2px 4px rgb(0 0 0 / .5), 0 16px 40px rgb(0 0 0 / .5);
     }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
-  header, main { max-width: 1100px; margin: 0 auto; padding: var(--gap); }
-  header { display: flex; flex-wrap: wrap; gap: var(--gap); align-items: center; justify-content: space-between; }
-  h1 { font-size: 1.5rem; margin: 0; }
-  form.inline { display: flex; gap: .5rem; flex-wrap: wrap; }
-  input, textarea, button { font: inherit; }
-  input, textarea {
-    padding: .5rem .7rem; border: 1px solid var(--border); border-radius: 6px;
-    background: var(--surface); color: var(--text); min-width: 0;
+  a { color: inherit; }
+  input, textarea, button, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 1.25rem; }
+
+  /* ---------- cabecera ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 10; background: rgb(15 17 21 / .92);
+    backdrop-filter: blur(10px); border-bottom: 1px solid rgb(255 255 255 / .08);
   }
-  button, .btn {
-    padding: .5rem .9rem; border: 0; border-radius: 6px; cursor: pointer;
-    background: var(--accent); color: var(--accent-text); text-decoration: none;
-    display: inline-block; text-align: center;
+  .topbar .wrap { display: flex; align-items: center; gap: 1rem; height: 64px; }
+  .logo { display: flex; align-items: center; gap: .55rem; color: #fff; text-decoration: none; font-weight: 800; letter-spacing: -.02em; font-size: 1.15rem; white-space: nowrap; }
+  .logo-mark {
+    display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px;
+    background: var(--brand); color: var(--brand-ink); font-size: 1.1rem;
   }
-  button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
-  button.danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
-  button:disabled { opacity: .6; cursor: progress; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .search { flex: 1; max-width: 420px; margin-left: auto; position: relative; }
+  .search input {
+    width: 100%; height: 40px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .14);
+    background: rgb(255 255 255 / .08); color: #fff; padding: 0 1rem 0 2.4rem;
+  }
+  .search input::placeholder { color: rgb(255 255 255 / .55); }
+  .search svg { position: absolute; left: .85rem; top: 50%; translate: 0 -50%; opacity: .6; }
 
-  details.admin { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: .75rem 1rem; margin-bottom: var(--gap); }
-  details.admin summary { cursor: pointer; font-weight: 600; }
-  .stack { display: grid; gap: .6rem; max-width: 480px; margin-top: .75rem; }
-  .stack label { display: grid; gap: .2rem; font-size: .9rem; color: var(--muted); }
-  .row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+  /* ---------- portada ---------- */
+  .hero {
+    background:
+      radial-gradient(60% 120% at 85% 0%, rgb(255 230 0 / .22), transparent 60%),
+      radial-gradient(50% 90% at 0% 100%, rgb(255 77 46 / .16), transparent 60%),
+      var(--ink);
+    color: #fff; padding: 3.2rem 0 4.6rem;
+  }
+  .hero h1 { font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.05; letter-spacing: -.03em; margin: 0 0 .8rem; max-width: 14ch; }
+  .hero h1 mark { background: var(--brand); color: var(--brand-ink); padding: 0 .15em; border-radius: 6px; }
+  .hero p { margin: 0; color: rgb(255 255 255 / .75); font-size: 1.1rem; max-width: 46ch; }
+  .stats { display: flex; gap: 1.6rem; margin-top: 1.6rem; flex-wrap: wrap; }
+  .stat b { display: block; font-size: 1.6rem; color: var(--brand); line-height: 1.1; }
+  .stat span { font-size: .85rem; color: rgb(255 255 255 / .65); }
 
-  .msg { margin: .5rem 0; padding: .5rem .75rem; border-radius: 6px; font-size: .95rem; }
-  .msg:empty { display: none; }
-  .msg.error { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
-  .msg.ok { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
+  /* ---------- controles ---------- */
+  .controls {
+    display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: .75rem; margin-top: -2.2rem; position: relative;
+  }
+  .chips { display: flex; gap: .4rem; flex-wrap: wrap; }
+  .chip {
+    border: 1px solid var(--border); background: transparent; border-radius: 999px;
+    padding: .4rem .9rem; cursor: pointer; font-weight: 600; font-size: .92rem;
+    transition: background .15s, border-color .15s;
+  }
+  .chip:hover { border-color: var(--muted); }
+  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  @media (prefers-color-scheme: dark) { .chip[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); } }
+  .chip .count { opacity: .6; font-weight: 500; margin-left: .25rem; }
+  .sort { display: flex; align-items: center; gap: .5rem; font-size: .9rem; color: var(--muted); }
+  .sort select { border: 1px solid var(--border); background: var(--surface); border-radius: 10px; padding: .4rem .6rem; }
 
-  .grid { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  /* ---------- rejilla y tarjetas ---------- */
+  main { padding: 1.5rem 0 3rem; }
+  .grid { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); margin-top: 1.5rem; }
   .card {
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
     box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column;
+    transition: transform .2s ease, box-shadow .2s ease;
   }
-  .card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--border); display: block; }
-  .card .body { padding: .8rem; display: flex; flex-direction: column; gap: .4rem; flex: 1; }
-  .niche { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); font-weight: 600; }
-  .card h2 { font-size: 1.05rem; margin: 0; }
-  .card p { margin: 0; color: var(--muted); font-size: .92rem; flex: 1; white-space: pre-line; }
-  .clicks { font-size: .85rem; color: var(--muted); }
-  .price-row { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
-  .price { font-size: 1.25rem; font-weight: 700; color: var(--ok); }
-  .store { font-size: .8rem; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 0 .5rem; }
-  .empty { color: var(--muted); text-align: center; padding: 2rem 0; }
+  .card:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+  .media { position: relative; background: #fff; aspect-ratio: 1 / 1; display: grid; place-items: center; padding: 1.1rem; }
+  .media img { width: 100%; height: 100%; object-fit: contain; transition: transform .35s ease; }
+  .card:hover .media img { transform: scale(1.05); }
+  .badges { position: absolute; top: .7rem; left: .7rem; right: .7rem; display: flex; gap: .35rem; flex-wrap: wrap; }
+  .badge {
+    font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+    padding: .25rem .55rem; border-radius: 999px; background: var(--ink); color: #fff; text-decoration: none;
+  }
+  .badge.new { background: var(--hot); }
+  .badge.video { background: var(--brand); color: var(--brand-ink); margin-left: auto; }
+  .badge.video:hover { filter: brightness(.95); }
+  .body { padding: 1rem 1.05rem 1.1rem; display: flex; flex-direction: column; gap: .55rem; flex: 1; }
+  .card h2 {
+    font-size: 1.02rem; line-height: 1.3; margin: 0; letter-spacing: -.01em;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .desc {
+    margin: 0; color: var(--muted); font-size: .9rem; flex: 1;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .price-line { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+  .price { font-size: 1.55rem; font-weight: 800; color: var(--price); letter-spacing: -.02em; }
+  .price.none { font-size: 1rem; color: var(--muted); font-weight: 600; }
+  .store { font-size: .78rem; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: .1rem .55rem; white-space: nowrap; }
+  .cta {
+    display: flex; align-items: center; justify-content: center; gap: .4rem; text-decoration: none;
+    background: var(--brand); color: var(--brand-ink); font-weight: 800; border-radius: 12px; padding: .7rem 1rem;
+    transition: filter .15s, transform .15s;
+  }
+  .cta:hover { filter: brightness(.96); transform: translateY(-1px); }
+  .admin-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .85rem; color: var(--muted); border-top: 1px dashed var(--border); padding-top: .55rem; }
+
+  /* esqueleto de carga */
+  .skeleton .media, .skeleton .line { background: linear-gradient(90deg, var(--border) 25%, var(--bg) 50%, var(--border) 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+  .skeleton .line { height: .9rem; border-radius: 6px; }
+  .skeleton .line.short { width: 45%; height: 1.4rem; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton .media, .skeleton .line { animation: none; }
+    .card, .card:hover, .media img, .card:hover .media img, .cta:hover { transition: none; transform: none; }
+  }
+
+  .empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 3rem 1rem; }
+  .empty b { display: block; font-size: 1.2rem; color: var(--text); margin-bottom: .3rem; }
+
+  /* ---------- mensajes y botones genericos ---------- */
+  .msg { margin: 1rem 0 0; padding: .7rem .9rem; border-radius: 12px; font-size: .95rem; }
+  .msg:empty { display: none; }
+  .msg.error { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+  .msg.ok { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
+  .msg.info { background: color-mix(in srgb, var(--brand) 22%, transparent); color: var(--text); }
+  button.btn { border: 0; border-radius: 10px; padding: .55rem 1rem; cursor: pointer; background: var(--ink); color: #fff; font-weight: 700; }
+  button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  button.danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); border-radius: 8px; padding: .25rem .6rem; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: progress; }
+
+  /* ---------- pie y admin ---------- */
+  footer { border-top: 1px solid var(--border); padding: 2rem 0 2.5rem; color: var(--muted); font-size: .85rem; }
+  footer p { margin: 0 0 .5rem; max-width: 80ch; }
+  details.admin { margin-top: 1.25rem; }
+  details.admin summary { cursor: pointer; font-weight: 600; color: var(--muted); width: max-content; }
+  .admin-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; margin-top: .75rem; max-width: 520px; color: var(--text); }
+  .stack { display: grid; gap: .6rem; }
+  .stack label { display: grid; gap: .2rem; font-size: .9rem; color: var(--muted); }
+  .stack input, .stack textarea { padding: .55rem .7rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); min-width: 0; }
+  .row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+
+  @media (max-width: 600px) {
+    .logo .name { display: none; }
+    .hero { padding: 2.2rem 0 3.8rem; }
+    .controls { flex-direction: column; align-items: stretch; }
+    .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .2rem; }
+    .chip { white-space: nowrap; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>Ofertas recomendadas</h1>
-  <form id="filter-form" class="inline" role="search">
-    <input id="filter-niche" type="text" placeholder="Nicho (p. ej. tecnología)" aria-label="Filtrar por nicho">
-    <button type="submit">Filtrar</button>
-    <button type="button" id="filter-clear" class="secondary">Todos</button>
-  </form>
-</header>
+<div class="topbar">
+  <div class="wrap">
+    <a class="logo" href="#" aria-label="Ofertas recomendadas, inicio">
+      <span class="logo-mark" aria-hidden="true">⚡</span><span class="name">Ofertas recomendadas</span>
+    </a>
+    <label class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" style="color:#fff"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search" type="search" placeholder="Buscar producto…" aria-label="Buscar producto" autocomplete="off">
+    </label>
+  </div>
+</div>
 
-<main>
-  <details class="admin" id="admin">
-    <summary>Panel admin</summary>
-
-    <form id="login-form" class="stack">
-      <label>Email <input name="email" type="email" required autocomplete="username"></label>
-      <label>Contraseña <input name="password" type="password" required minlength="8" maxlength="72" autocomplete="current-password"></label>
-      <div class="row"><button type="submit">Iniciar sesión</button></div>
-    </form>
-
-    <div id="admin-session" hidden>
-      <div class="row" style="margin-top:.75rem">
-        <span>Sesión iniciada.</span>
-        <button type="button" id="logout" class="secondary">Cerrar sesión</button>
-      </div>
-      <form id="item-form" class="stack">
-        <label>Título <input name="title" required></label>
-        <label>Descripción <textarea name="description" rows="3" required></textarea></label>
-        <label>Nicho <input name="niche" required></label>
-        <label>URL de afiliado <input name="affiliate_url" type="url" required placeholder="https://..."></label>
-        <label>Precio en € (opcional) <input name="price" type="number" min="0" step="0.01" inputmode="decimal"></label>
-        <label>Tienda (opcional) <input name="store" maxlength="100" placeholder="Amazon"></label>
-        <label>Imagen (PNG, JPEG o WebP, máx. 2 MB)
-          <input name="image" type="file" required accept="image/png,image/jpeg,image/webp">
-        </label>
-        <div class="row"><button type="submit">Publicar</button></div>
-      </form>
+<section class="hero">
+  <div class="wrap">
+    <h1>Los mejores <mark>chollos</mark>, sin perder el tiempo</h1>
+    <p>Ofertas de tecnología, hogar, gaming y deporte seleccionadas cada día. Las vemos, las filtramos y te dejamos solo las buenas.</p>
+    <div class="stats" aria-live="polite">
+      <div class="stat"><b id="stat-items">—</b><span>ofertas activas</span></div>
+      <div class="stat"><b id="stat-niches">—</b><span>categorías</span></div>
+      <div class="stat"><b id="stat-videos">—</b><span>con vídeo</span></div>
     </div>
+  </div>
+</section>
 
-    <div id="admin-msg" class="msg" role="status" aria-live="polite"></div>
-  </details>
+<main class="wrap">
+  <div class="controls">
+    <div class="chips" id="chips" role="toolbar" aria-label="Filtrar por categoría"></div>
+    <label class="sort">Ordenar
+      <select id="sort" aria-label="Ordenar ofertas">
+        <option value="recent">Más recientes</option>
+        <option value="price-asc">Precio: menor a mayor</option>
+        <option value="price-desc">Precio: mayor a menor</option>
+        <option value="popular">Más populares</option>
+      </select>
+    </label>
+  </div>
 
   <div id="list-msg" class="msg" role="status" aria-live="polite"></div>
-  <div id="grid" class="grid" aria-live="polite"></div>
+  <div id="grid" class="grid" aria-live="polite" aria-busy="true"></div>
 </main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>Aviso de afiliados:</strong> en calidad de Afiliado de Amazon, obtengo ingresos por las compras adscritas que cumplen los requisitos aplicables. Algunos enlaces de otras tiendas también son de afiliado: a ti no te cuestan nada más.</p>
+    <p>Los precios son orientativos y pueden cambiar en cualquier momento; el precio final es el que indique la tienda.</p>
+
+    <details class="admin" id="admin">
+      <summary>Administración</summary>
+      <div class="admin-box">
+        <form id="login-form" class="stack">
+          <label>Email <input name="email" type="email" required autocomplete="username"></label>
+          <label>Contraseña <input name="password" type="password" required minlength="8" maxlength="72" autocomplete="current-password"></label>
+          <div class="row"><button type="submit" class="btn">Iniciar sesión</button></div>
+        </form>
+
+        <div id="admin-session" hidden>
+          <div class="row" style="margin-bottom:.75rem">
+            <span>Sesión iniciada.</span>
+            <button type="button" id="logout" class="btn secondary">Cerrar sesión</button>
+          </div>
+          <form id="item-form" class="stack">
+            <label>Título <input name="title" required></label>
+            <label>Descripción <textarea name="description" rows="3" required></textarea></label>
+            <label>Nicho <input name="niche" required placeholder="tecnologia, hogar, gaming, deporte…"></label>
+            <label>URL de afiliado <input name="affiliate_url" type="url" required placeholder="https://..."></label>
+            <label>Precio en € (opcional) <input name="price" type="number" min="0" step="0.01" inputmode="decimal"></label>
+            <label>Tienda (opcional) <input name="store" maxlength="100" placeholder="Amazon"></label>
+            <label>Imagen (PNG, JPEG o WebP, máx. 2 MB)
+              <input name="image" type="file" required accept="image/png,image/jpeg,image/webp">
+            </label>
+            <div class="row"><button type="submit" class="btn">Publicar</button></div>
+          </form>
+        </div>
+        <div id="admin-msg" class="msg" role="status" aria-live="polite"></div>
+      </div>
+    </details>
+  </div>
+</footer>
 
 <script>
 const API_BASE = ['localhost', '127.0.0.1', ''].includes(window.location.hostname) ? 'http://localhost:3000' : 'https://motor-afiliados-api-1.onrender.com';
 
 const TOKEN_KEY = 'afiliados_token';
+const NEW_HOURS = 48;
+const NICHE_LABELS = { tecnologia: '💻 Tecnología', hogar: '🏠 Hogar', gaming: '🎮 Gaming', deporte: '⚽ Deporte' };
 const $ = (id) => document.getElementById(id);
 const els = {
-  grid: $('grid'), listMsg: $('list-msg'), adminMsg: $('admin-msg'),
-  filterForm: $('filter-form'), filterNiche: $('filter-niche'), filterClear: $('filter-clear'),
+  grid: $('grid'), listMsg: $('list-msg'), adminMsg: $('admin-msg'), chips: $('chips'), sort: $('sort'), search: $('search'),
   loginForm: $('login-form'), session: $('admin-session'), logout: $('logout'), itemForm: $('item-form'),
+  statItems: $('stat-items'), statNiches: $('stat-niches'), statVideos: $('stat-videos'),
 };
-let currentNiche = '';
+const state = { items: [], videos: new Map(), niche: '', query: '', sort: 'recent' };
 
 // ---------- utilidades ----------
 const getToken = () => sessionStorage.getItem(TOKEN_KEY);
@@ -199,53 +336,45 @@ function el(tag, props = {}, children = []) {
   return node;
 }
 
-const clicksLabel = (n) => `${n} ${n === 1 ? 'clic' : 'clics'}`;
 const euros = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
+const priceOf = (item) => (item.price === null || item.price === undefined ? NaN : Number(item.price));
+const fold = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const nicheLabel = (n) => NICHE_LABELS[fold(n)] || (n ? n.charAt(0).toUpperCase() + n.slice(1) : 'Otros');
+const isNew = (item) => Date.now() - new Date(item.created_at).getTime() < NEW_HOURS * 3600 * 1000;
 
-// Etiqueta de precio + tienda; null si el item no tiene ninguno de los dos
-function priceRow(item) {
-  const parts = [];
-  const price = item.price === null || item.price === undefined ? NaN : Number(item.price);
-  if (Number.isFinite(price)) parts.push(el('span', { class: 'price', text: euros.format(price) }));
-  if (item.store) parts.push(el('span', { class: 'store', text: String(item.store) }));
-  return parts.length ? el('div', { class: 'price-row' }, parts) : null;
-}
-
+// ---------- tarjetas ----------
 function renderCard(item) {
-  const clicks = el('span', { class: 'clicks', text: clicksLabel(Number(item.clicks) || 0) });
-
   const img = el('img', { alt: String(item.title ?? ''), loading: 'lazy', decoding: 'async' });
   img.src = `${API_BASE}${item.image_url}`;
 
-  const url = safeHttpUrl(item.affiliate_url);
-  let offer;
-  if (url) {
-    offer = el('a', { class: 'btn', href: url, target: '_blank', rel: 'noopener noreferrer', text: 'Ver oferta' });
-    // El enlace abre la pestaña de forma nativa (sin bloqueo de popups); el clic se registra en paralelo.
-    offer.addEventListener('click', async () => {
-      try {
-        const r = await api(`/items/${encodeURIComponent(item.id)}/click`, { method: 'POST' });
-        clicks.textContent = clicksLabel(r.clicks);
-      } catch (e) {
-        showMsg(els.listMsg, `No se pudo registrar el clic: ${e.message}`);
-      }
-    });
-  } else {
-    offer = el('span', { class: 'clicks', text: 'Enlace no disponible' });
+  const badges = el('div', { class: 'badges' }, [
+    el('span', { class: 'badge', text: nicheLabel(item.niche).replace(/^\S+\s/, '') }),
+    isNew(item) ? el('span', { class: 'badge new', text: 'Nuevo' }) : null,
+  ]);
+  const videoUrl = safeHttpUrl(state.videos.get(item.id));
+  if (videoUrl) {
+    badges.append(el('a', { class: 'badge video', href: videoUrl, target: '_blank', rel: 'noopener noreferrer', text: '▶ Vídeo', 'aria-label': `Ver vídeo de ${item.title}` }));
   }
 
-  const actions = el('div', { class: 'row' }, [offer]);
-  const card = el('article', { class: 'card' }, [
-    img,
-    el('div', { class: 'body' }, [
-      el('span', { class: 'niche', text: String(item.niche ?? '') }),
-      el('h2', { text: String(item.title ?? '') }),
-      ...[priceRow(item)].filter(Boolean),
-      el('p', { text: String(item.description ?? '') }),
-      clicks,
-      actions,
-    ]),
+  const price = priceOf(item);
+  const priceLine = el('div', { class: 'price-line' }, [
+    Number.isFinite(price) ? el('span', { class: 'price', text: euros.format(price) }) : el('span', { class: 'price none', text: 'Ver precio' }),
+    item.store ? el('span', { class: 'store', text: String(item.store) }) : null,
   ]);
+
+  // /go/:id cuenta el clic en el servidor y redirige a la tienda
+  const cta = el('a', {
+    class: 'cta', href: `${API_BASE}/go/${encodeURIComponent(item.id)}`, target: '_blank', rel: 'noopener noreferrer sponsored',
+    text: item.store ? `Ver en ${item.store} →` : 'Ver oferta →',
+  });
+
+  const body = el('div', { class: 'body' }, [
+    el('h2', { text: String(item.title ?? ''), title: String(item.title ?? '') }),
+    priceLine,
+    el('p', { class: 'desc', text: String(item.description ?? '') }),
+    cta,
+  ]);
+  const card = el('article', { class: 'card' }, [el('div', { class: 'media' }, [img, badges]), body]);
 
   if (getToken()) {
     const del = el('button', { type: 'button', class: 'danger', text: 'Eliminar' });
@@ -254,34 +383,101 @@ function renderCard(item) {
       del.disabled = true;
       try {
         await api(`/items/${encodeURIComponent(item.id)}`, { method: 'DELETE', auth: true });
-        card.remove();
-        if (!els.grid.children.length) renderEmpty();
+        state.items = state.items.filter((i) => i.id !== item.id);
+        render();
         showMsg(els.listMsg, 'Oferta eliminada.', 'ok');
       } catch (e) {
         del.disabled = false;
         showMsg(els.listMsg, e.message);
       }
     });
-    actions.append(del);
+    const clicks = Number(item.clicks) || 0;
+    body.append(el('div', { class: 'admin-row' }, [el('span', { text: `#${item.id} · ${clicks} ${clicks === 1 ? 'clic' : 'clics'}` }), del]));
   }
   return card;
 }
 
-function renderEmpty() {
-  els.grid.replaceChildren(el('p', { class: 'empty', text: currentNiche ? `No hay ofertas en "${currentNiche}".` : 'Todavía no hay ofertas.' }));
+function renderSkeletons(n = 8) {
+  const sk = () => el('article', { class: 'card skeleton', 'aria-hidden': 'true' }, [
+    el('div', { class: 'media' }),
+    el('div', { class: 'body' }, [el('div', { class: 'line' }), el('div', { class: 'line' }), el('div', { class: 'line short' })]),
+  ]);
+  els.grid.replaceChildren(...Array.from({ length: n }, sk));
+}
+
+function renderChips() {
+  const counts = new Map();
+  for (const i of state.items) counts.set(i.niche, (counts.get(i.niche) || 0) + 1);
+  const chip = (value, label, count) => {
+    const b = el('button', { type: 'button', class: 'chip', 'aria-pressed': String(state.niche === value) }, [
+      document.createTextNode(label), el('span', { class: 'count', text: String(count) }),
+    ]);
+    b.addEventListener('click', () => { state.niche = value; renderChips(); render(); });
+    return b;
+  };
+  els.chips.replaceChildren(
+    chip('', '✨ Todas', state.items.length),
+    ...[...counts.entries()].sort((a, b) => b[1] - a[1]).map(([n, c]) => chip(n, nicheLabel(n), c)),
+  );
+}
+
+function visibleItems() {
+  const q = fold(state.query.trim());
+  let list = state.items.filter((i) => (!state.niche || i.niche === state.niche)
+    && (!q || fold(`${i.title} ${i.description} ${i.store ?? ''}`).includes(q)));
+  const byPrice = (dir) => (a, b) => {
+    const pa = priceOf(a), pb = priceOf(b);
+    if (!Number.isFinite(pa)) return 1;
+    if (!Number.isFinite(pb)) return -1;
+    return dir * (pa - pb);
+  };
+  if (state.sort === 'price-asc') list = [...list].sort(byPrice(1));
+  else if (state.sort === 'price-desc') list = [...list].sort(byPrice(-1));
+  else if (state.sort === 'popular') list = [...list].sort((a, b) => (b.clicks || 0) - (a.clicks || 0));
+  return list; // 'recent': la API ya devuelve id DESC
+}
+
+function render() {
+  const list = visibleItems();
+  els.grid.setAttribute('aria-busy', 'false');
+  if (!list.length) {
+    const why = state.query ? `No hay resultados para "${state.query}".` : 'Todavía no hay ofertas en esta categoría.';
+    els.grid.replaceChildren(el('div', { class: 'empty' }, [el('b', { text: 'Nada por aquí' }), document.createTextNode(why)]));
+  } else {
+    els.grid.replaceChildren(...list.map(renderCard));
+  }
+  els.statItems.textContent = String(state.items.length);
+  els.statNiches.textContent = String(new Set(state.items.map((i) => i.niche)).size);
+  els.statVideos.textContent = String(state.items.filter((i) => state.videos.has(i.id)).length);
+}
+
+// Productos con Short: se pide la lista y el detalle (con la URL del video) de cada uno
+async function loadVideos() {
+  try {
+    const { items } = await api('/items?has_video=true&limit=100');
+    const details = await Promise.all(items.slice(0, 30).map((i) => api(`/items/${encodeURIComponent(i.id)}`).catch(() => null)));
+    for (const d of details) if (d?.videos?.length) state.videos.set(d.id, d.videos[0].url);
+  } catch { /* sin videos no pasa nada */ }
 }
 
 async function loadItems() {
   showMsg(els.listMsg, '');
-  const qs = new URLSearchParams({ limit: '100' });
-  if (currentNiche) qs.set('niche', currentNiche);
+  els.grid.setAttribute('aria-busy', 'true');
+  if (!state.items.length) renderSkeletons();
+  // El plan gratuito de Render duerme: avisar si tarda
+  const slow = setTimeout(() => showMsg(els.listMsg, 'Despertando el servidor… la primera carga puede tardar hasta un minuto.', 'info'), 2500);
   try {
-    const { items } = await api(`/items?${qs}`);
-    if (!items.length) return renderEmpty();
-    els.grid.replaceChildren(...items.map(renderCard));
+    const [{ items }] = await Promise.all([api('/items?limit=100&active=true'), loadVideos()]);
+    state.items = items;
+    if (state.niche && !items.some((i) => i.niche === state.niche)) state.niche = '';
+    showMsg(els.listMsg, '');
+    renderChips();
+    render();
   } catch (e) {
     els.grid.replaceChildren();
     showMsg(els.listMsg, e.message);
+  } finally {
+    clearTimeout(slow);
   }
 }
 
@@ -290,6 +486,7 @@ function renderSession() {
   const logged = Boolean(getToken());
   els.loginForm.hidden = logged;
   els.session.hidden = !logged;
+  if (logged) $('admin').open = true;
 }
 
 els.loginForm.addEventListener('submit', async (ev) => {
@@ -302,7 +499,7 @@ els.loginForm.addEventListener('submit', async (ev) => {
     els.loginForm.reset();
     renderSession();
     showMsg(els.adminMsg, 'Sesión iniciada.', 'ok');
-    loadItems();
+    render();
   } catch (e) {
     showMsg(els.adminMsg, e.status === 401 ? 'Email o contraseña incorrectos.' : e.message);
   } finally {
@@ -314,7 +511,7 @@ els.logout.addEventListener('click', () => {
   setToken(null);
   renderSession();
   showMsg(els.adminMsg, 'Sesión cerrada.', 'ok');
-  loadItems();
+  render();
 });
 
 els.itemForm.addEventListener('submit', async (ev) => {
@@ -336,17 +533,13 @@ els.itemForm.addEventListener('submit', async (ev) => {
   }
 });
 
-// ---------- filtro ----------
-els.filterForm.addEventListener('submit', (ev) => {
-  ev.preventDefault();
-  currentNiche = els.filterNiche.value.trim();
-  loadItems();
+// ---------- búsqueda y orden ----------
+let searchTimer;
+els.search.addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { state.query = els.search.value; render(); }, 150);
 });
-els.filterClear.addEventListener('click', () => {
-  els.filterNiche.value = '';
-  currentNiche = '';
-  loadItems();
-});
+els.sort.addEventListener('change', () => { state.sort = els.sort.value; render(); });
 
 renderSession();
 loadItems();
